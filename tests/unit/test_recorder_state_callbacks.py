@@ -19,7 +19,15 @@ class FakeHalo:
 
 
 class RecorderLike:
-    def __init__(self, state="inactive", halo=None):
+    def __init__(
+        self,
+        state="inactive",
+        halo=None,
+        spinner_listening_text="speak now",
+        spinner_wakeword_text="say {wake_words}",
+        spinner_transcribing_text="transcribing",
+        spinner_recording_text="recording",
+    ):
         self.state = state
         self.start_callback_in_new_thread = False
         self.spinner = True
@@ -30,6 +38,10 @@ class RecorderLike:
         self.on_vad_detect_stop = None
         self.on_wakeword_detection_start = None
         self.on_wakeword_detection_end = None
+        self.spinner_listening_text = spinner_listening_text
+        self.spinner_wakeword_text = spinner_wakeword_text
+        self.spinner_transcribing_text = spinner_transcribing_text
+        self.spinner_recording_text = spinner_recording_text
 
 
 class RecorderStateCallbackTests(unittest.TestCase):
@@ -129,6 +141,68 @@ class RecorderStateCallbackTests(unittest.TestCase):
         self.assertEqual(recorder.events, [])
         self.assertIs(recorder.halo, existing_halo)
         self.assertEqual(existing_halo.text, "speak now")
+
+    def test_default_spinner_texts(self):
+        recorder = RecorderLike()
+
+        with self.patch_spinner_events():
+            with mock.patch.object(state_helpers.halo, "Halo", FakeHalo):
+                state_helpers.set_recorder_state(recorder, "listening")
+                state_helpers.set_recorder_state(recorder, "wakeword")
+                state_helpers.set_recorder_state(recorder, "recording")
+                state_helpers.set_recorder_state(recorder, "transcribing")
+
+        self.assertEqual(
+            recorder.events,
+            [
+                "spinner:speak now",
+                "spinner:say jarvis",
+                "spinner:recording",
+                "spinner:transcribing",
+            ],
+        )
+        self.assertEqual(recorder.halo.text, "transcribing")
+
+    def test_custom_listening_spinner_text_is_used(self):
+        recorder = RecorderLike(spinner_listening_text="ready when you are")
+
+        with self.patch_spinner_events():
+            with mock.patch.object(state_helpers.halo, "Halo", FakeHalo):
+                state_helpers.set_recorder_state(recorder, "listening")
+
+        self.assertEqual(recorder.events, ["spinner:ready when you are"])
+        self.assertEqual(recorder.halo.text, "ready when you are")
+
+    def test_empty_spinner_text_is_allowed(self):
+        recorder = RecorderLike(spinner_listening_text="")
+
+        with self.patch_spinner_events():
+            with mock.patch.object(state_helpers.halo, "Halo", FakeHalo):
+                state_helpers.set_recorder_state(recorder, "listening")
+
+        self.assertEqual(recorder.events, ["spinner:"])
+        self.assertEqual(recorder.halo.text, "")
+
+    def test_wakeword_spinner_text_formats_wake_words(self):
+        recorder = RecorderLike(
+            spinner_wakeword_text="waiting for {wake_words}",
+        )
+
+        with self.patch_spinner_events():
+            with mock.patch.object(state_helpers.halo, "Halo", FakeHalo):
+                state_helpers.set_recorder_state(recorder, "wakeword")
+
+        self.assertEqual(recorder.events, ["spinner:waiting for jarvis"])
+        self.assertEqual(recorder.halo.text, "waiting for jarvis")
+
+    def test_wakeword_spinner_text_keeps_other_braces_literal(self):
+        recorder = RecorderLike(spinner_wakeword_text="{name} {wake_words} {")
+
+        with self.patch_spinner_events():
+            with mock.patch.object(state_helpers.halo, "Halo", FakeHalo):
+                state_helpers.set_recorder_state(recorder, "wakeword")
+
+        self.assertEqual(recorder.events, ["spinner:{name} jarvis {"])
 
     def test_run_callback_inline_preserves_call_arguments(self):
         recorder = RecorderLike()

@@ -8,8 +8,14 @@ from .base import TranscriptionEngineConfig, UnsupportedTranscriptionEngineError
 
 
 ENGINE_CLASS_PATHS = {
+    "parakeet_onnx": (".parakeet_onnx_engine", "ParakeetOnnxEngine"),
     "faster_whisper": (".faster_whisper_engine", "FasterWhisperEngine"),
     "whisper_cpp": (".whisper_cpp_engine", "WhisperCppEngine"),
+    "transcribe_cpp": (".transcribe_cpp_engine", "TranscribeCppEngine"),
+    "parakeet_transcribe_cpp": (
+        ".transcribe_cpp_engine",
+        "TranscribeCppEngine",
+    ),
     "openai_whisper": (".openai_whisper_engine", "OpenAIWhisperEngine"),
     "openai_api": (".openai_api_engine", "OpenAIAPIEngine"),
     "parakeet": (".parakeet_engine", "ParakeetEngine"),
@@ -29,13 +35,21 @@ ENGINE_CLASS_PATHS = {
     "sherpa_onnx_parakeet": (".sherpa_onnx_engine", "SherpaOnnxParakeetEngine"),
     "sherpa_parakeet": (".sherpa_onnx_engine", "SherpaOnnxParakeetEngine"),
     "parakeet_sherpa_onnx": (".sherpa_onnx_engine", "SherpaOnnxParakeetEngine"),
+    "sherpa_onnx_nemotron": (".nemotron_engine", "SherpaOnnxNemotronEngine"),
+    "sherpa_nemotron": (".nemotron_engine", "SherpaOnnxNemotronEngine"),
+    "nemotron_sherpa_onnx": (".nemotron_engine", "SherpaOnnxNemotronEngine"),
+    "nemotron": (".nemotron_engine", "SherpaOnnxNemotronEngine"),
+    "nemotron_ort": (".nemotron_ort_streaming", "NemotronOrtEngine"),
     "sherpa_onnx_moonshine": (".sherpa_onnx_engine", "SherpaOnnxMoonshineEngine"),
     "sherpa_moonshine": (".sherpa_onnx_engine", "SherpaOnnxMoonshineEngine"),
     "moonshine_sherpa_onnx": (".sherpa_onnx_engine", "SherpaOnnxMoonshineEngine"),
     "kroko_onnx": (".kroko_onnx_engine", "KrokoOnnxEngine"),
     "kroko": (".kroko_onnx_engine", "KrokoOnnxEngine"),
     "banafo_kroko": (".kroko_onnx_engine", "KrokoOnnxEngine"),
+    "kroko_fp32": (".kroko_fp32_engine", "KrokoFp32Engine"),
+    "kroko_native": (".kroko_fp32_engine", "KrokoFp32Engine"),
     "funasr": (".funasr_engine", "FunASREngine"),
+    "fun_asr": (".funasr_engine", "FunASREngine"),
 }
 
 

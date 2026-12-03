@@ -2,6 +2,8 @@
 Defines common transcription engine result types and interfaces.
 """
 
+import inspect
+
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from typing import Any, Dict, Iterable, List, Optional, Union
@@ -25,6 +27,7 @@ class TranscriptionResult:
 
     text: str
     info: TranscriptionInfo = field(default_factory=TranscriptionInfo)
+    metadata: Dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass
@@ -107,6 +110,24 @@ class StreamingTranscriptionSession(ABC):
         """
 
 
+def _call_streaming_factory(creator, *, language=None, use_prompt=True):
+    """Choose the factory call before execution when its signature is available."""
+    options = {"language": language, "use_prompt": use_prompt}
+    try:
+        signature = inspect.signature(creator)
+    except (TypeError, ValueError):
+        # Preserve the legacy fallback for native callables without a signature.
+        try:
+            return creator(**options)
+        except TypeError:
+            return creator()
+    try:
+        signature.bind(**options)
+    except TypeError:
+        return creator()
+    return creator(**options)
+
+
 class BaseTranscriptionEngine(ABC):
     """
     Defines the synchronous transcription engine interface.
@@ -128,7 +149,7 @@ class BaseTranscriptionEngine(ABC):
         self.transcribe(audio, language="en", use_prompt=False)
 
     @abstractmethod
-    def transcribe(self, audio, language=None, use_prompt=True) -> TranscriptionResult:
+    def transcribe(self, audio, language=None, use_prompt=True, **kwargs) -> TranscriptionResult:
         """
         Transcribes audio and returns a normalized result.
         """
@@ -164,3 +185,8 @@ class BaseTranscriptionEngine(ABC):
         if use_prompt and self.config.initial_prompt:
             return self.config.initial_prompt
         return None
+
+
+# Public short name for custom engine authors. Keep BaseTranscriptionEngine as
+# the descriptive historical name used by built-in adapters.
+BaseEngine = BaseTranscriptionEngine
